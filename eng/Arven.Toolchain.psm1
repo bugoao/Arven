@@ -25,7 +25,7 @@ function Get-ArvenArchive {
     try {
         Write-Host ("Downloading {0} {1}..." -f $Spec.archive, $Spec.version)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $curl = Get-Command curl.exe -CommandType Application -ErrorAction SilentlyContinue
+        $curl = Get-Command curl.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($curl) {
             & $curl.Source --fail --location --silent --show-error --retry 2 --connect-timeout 30 --max-time 600 --output $partial $Spec.url
             if ($LASTEXITCODE -ne 0) { throw ("Tool archive download failed with curl exit code {0}." -f $LASTEXITCODE) }

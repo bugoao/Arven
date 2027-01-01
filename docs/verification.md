@@ -28,8 +28,9 @@ Rechecked on **2027-01-01** after adding the public repository files and backend
 |---|---|
 | Complete xUnit suite | **134 passed, 0 failed, 0 skipped.** |
 | Complete native integration | **36 scenarios passed, 0 failed.** |
-| Installer and source-launcher script tests | **21 passed, 0 failed.** |
+| Installer and source-launcher script tests | **25 passed, 0 failed.** |
 | Source-launcher regression, red → green | **20 passed / 1 failed → 21 passed / 0 failed.** |
+| Multiple-curl download regression, red → green | **23 passed / 2 failed → 25 passed / 0 failed.** |
 | Clean source export | All tracked source files exported without `.git`, `.tools`, `bin`, or `obj`; setup, locked restore, 134 xUnit tests, and all 36 native scenarios passed. |
 | Distribution ZIP | **12 package checks passed, 0 failed**: checksum, contents, relative documentation links, isolated runtime-only startup, help/version, caller-relative source/output, error exits, PATH fallback, backend checking, and actual VM execution. |
 | Additional package path check | Startup from a directory containing Chinese characters and spaces passed. |
@@ -39,6 +40,8 @@ The clean source export installed the pinned SDK and Blood from previously downl
 The package checks copied only `dotnet.exe`, `host`, `shared`, and runtime notices into an isolated installation: `dotnet --list-sdks` returned no SDKs. They called the extracted launcher from an unrelated working directory with a restricted PATH and verified two VM tests actually executed and passed. Package archives and all generated evidence remain ignored by Git.
 
 The source launcher previously used `CALL`, which expanded literal `%WINDIR%` text in an argument a second time. Its regression passes the literal text at the launcher's boundary and verifies ordinary arguments, Unicode and spaces, the caller directory, and delegated failure exit codes. Directly transferring to the SDK wrapper removes that extra expansion. Normal Windows shell quoting still applies: a calling shell can expand `%...%` before the launcher receives an argument.
+
+The first hosted CI run exposed a download path that cached installation did not exercise: `Get-Command curl.exe` returned both the Windows and Git installations, and invoking their combined paths failed before any request. Setup now selects the first application in PATH order. Four local fixture regressions cover multiple candidates, a single candidate, cleanup after the preferred downloader fails, and the web-request fallback when no curl exists. They make no network requests.
 
 ## Baseline before public repository preparation
 

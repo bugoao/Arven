@@ -105,6 +105,53 @@ function New-MiniRepository {
     return $miniRoot
 }
 
+function New-DownloadProbe {
+    param([string]$Name, [int]$CurlExit = 0)
+    $case = New-TestArchive $Name (Get-ValidEntries)
+    $fixture = Join-Path $case.root 'download-fixture.zip'
+    Copy-Item -LiteralPath $case.archive -Destination $fixture
+    Remove-Item -LiteralPath $case.archive
+    $downloader = @'
+$outputIndex = [Array]::IndexOf([string[]]$args, '--output')
+if ($outputIndex -lt 0) { throw 'The downloader did not receive an output path.' }
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'downloaded-by.txt'), [IO.Path]::GetFileName($PSCommandPath))
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'download-fixture.zip') -Destination $args[$outputIndex + 1]
+exit __EXIT_CODE__
+'@
+    $candidates = foreach ($name in @('first curl.ps1', 'second curl.ps1')) {
+        $path = Join-Path $case.root $name
+        [IO.File]::WriteAllText($path, $downloader.Replace('__EXIT_CODE__', [string]$CurlExit), [Text.UTF8Encoding]::new($false))
+        [pscustomobject]@{ Source = $path }
+    }
+    return [pscustomobject]@{ case = $case; fixture = $fixture; candidates = @($candidates); marker = (Join-Path $case.root 'downloaded-by.txt') }
+}
+
+function Invoke-DownloadProbe {
+    param($Probe, [int]$CandidateCount = 2)
+    $candidates = @($Probe.candidates | Select-Object -First $CandidateCount)
+    $module = Get-Module Arven.Toolchain
+    & $module {
+        param($Spec, $Cache, $Candidates, $Fixture, $Marker)
+        $script:ArvenTestCandidates = $Candidates
+        $script:ArvenTestFixture = $Fixture
+        $script:ArvenTestMarker = $Marker
+        function script:Get-Command {
+            param($Name, $CommandType, $ErrorAction)
+            if ($Name -ne 'curl.exe' -or $CommandType -ne 'Application') { throw 'Unexpected command discovery request.' }
+            $script:ArvenTestCandidates
+        }
+        function script:Invoke-WebRequest {
+            param([switch]$UseBasicParsing, $Uri, $OutFile, $TimeoutSec)
+            [IO.File]::WriteAllText($script:ArvenTestMarker, 'web-request')
+            Copy-Item -LiteralPath $script:ArvenTestFixture -Destination $OutFile
+        }
+        try { Get-ArvenArchive $Spec $Cache } finally {
+            Remove-Item -LiteralPath Function:\Get-Command, Function:\Invoke-WebRequest
+            Remove-Variable -Scope Script -Name ArvenTestCandidates, ArvenTestFixture, ArvenTestMarker
+        }
+    } $Probe.case.spec $Probe.case.cache $candidates $Probe.fixture $Probe.marker
+}
+
 function Invoke-SourceLauncherProbe {
     param([string]$Name, [string]$Operand, [int]$ExitCode = 0)
     $miniRoot = Join-Path $temporaryRoot ('launcher ' + $Name)
@@ -302,6 +349,38 @@ try {
         $gate.Dispose()
         Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $miniRoot '.tools/dotnet'))) 'The failed setup left an SDK installation.'
         Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $miniRoot '.tools/blood'))) 'The failed setup left a Blood installation.'
+    }
+
+    Invoke-ScriptTest 'download selects the first curl when discovery returns multiple applications' {
+        $probe = New-DownloadProbe 'multiple-curl'
+        Assert-Condition ($probe.candidates.Count -eq 2) 'The fixture must return multiple curl applications.'
+        $actual = Invoke-DownloadProbe $probe
+        Assert-Condition ($actual -eq $probe.case.archive) 'The downloaded archive path changed.'
+        Assert-Condition ((Get-FileHash -LiteralPath $actual -Algorithm SHA256).Hash -eq $probe.case.spec.hash) 'The downloaded archive content changed.'
+        Assert-Condition ([IO.File]::ReadAllText($probe.marker) -eq 'first curl.ps1') 'The preferred curl was not used.'
+    }
+
+    Invoke-ScriptTest 'download accepts exactly one discovered curl application' {
+        $probe = New-DownloadProbe 'single-curl'
+        $actual = Invoke-DownloadProbe $probe 1
+        Assert-Condition ($actual -eq $probe.case.archive) 'The single-curl download failed.'
+        Assert-Condition ([IO.File]::ReadAllText($probe.marker) -eq 'first curl.ps1') 'The only curl was not used.'
+    }
+
+    Invoke-ScriptTest 'download failure from the first curl cleans partial output without fallback' {
+        $probe = New-DownloadProbe 'failed-curl' 23
+        Assert-Fails { Invoke-DownloadProbe $probe } 'curl exit code 23'
+        Assert-Condition ([IO.File]::ReadAllText($probe.marker) -eq 'first curl.ps1') 'A failed preferred curl unexpectedly fell back.'
+        Assert-Condition (-not (Test-Path -LiteralPath $probe.case.archive)) 'A failed download was published to the cache.'
+        Assert-NoPartialInstallation $probe.case
+    }
+
+    Invoke-ScriptTest 'download uses the web request fallback when curl discovery returns no applications' {
+        $probe = New-DownloadProbe 'no-curl'
+        $actual = Invoke-DownloadProbe $probe 0
+        Assert-Condition ($actual -eq $probe.case.archive) 'The fallback archive path changed.'
+        Assert-Condition ((Get-FileHash -LiteralPath $actual -Algorithm SHA256).Hash -eq $probe.case.spec.hash) 'The fallback archive content changed.'
+        Assert-Condition ([IO.File]::ReadAllText($probe.marker) -eq 'web-request') 'The no-curl fallback was not used.'
     }
 
     Invoke-ScriptTest 'source launcher preserves ordinary arguments and returns success' {
