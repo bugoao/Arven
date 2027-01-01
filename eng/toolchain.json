@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "dotnet": {
+    "version": "11.0.101",
+    "archive": "dotnet-sdk-11.0.101-win-x64.zip",
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-win-x64.zip",
+    "algorithm": "SHA512",
+    "hash": "990af75124d50732a6a9455cef83ed6bdccb47e46a0aec558cddebcc7767efb7e2d84e1464dbf14f9343d00fbbee24ab43d3a82be0752e0736103a6be73d788f",
+    "executable": "dotnet.exe",
+    "requiredFiles": ["sdk/11.0.101/dotnet.dll", "LICENSE.txt", "ThirdPartyNotices.txt"]
+  },
+  "blood": {
+    "version": "0.0.30",
+    "archive": "blood-0.0.30-windows-x86_64.zip",
+    "url": "https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-windows-x86_64.zip",
+    "algorithm": "SHA256",
+    "hash": "cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec",
+    "executable": "bin/blood.exe",
+    "requiredFiles": ["share/blood/std-store/sysroot.k2", "LICENSE", "THIRD-PARTY-NOTICES.md", "UNICODE-LICENSE.txt"]
+  }
+}

@@ -1,0 +1,15 @@
+fn echo(value: string) -> string {
+    return value;
+}
+
+test "Chinese text survives a function return" {
+    assert echo("简单，准确") == "简单，准确";
+}
+
+test "dollars are literal text" {
+    assert echo("$value and $42") == "$value and $42";
+}
+
+test "string escapes preserve newlines" {
+    assert echo("line one\nline two") == "line one\nline two";
+}

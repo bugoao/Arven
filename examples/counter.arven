@@ -1,0 +1,57 @@
+fn sum_to(limit: int) -> int {
+    var i = 0;
+    var total = 0;
+    while i <= limit {
+        total = total + i;
+        i = i + 1;
+    }
+    return total;
+}
+
+fn absolute(value: int) -> int {
+    if value < 0 {
+        return -value;
+    } else {
+        return value;
+    }
+}
+
+fn guarded_divide(value: int) -> int {
+    return 12 / value;
+}
+
+test "sum from zero to ten" {
+    assert sum_to(10) == 55;
+}
+
+test "negative input has no iterations" {
+    assert sum_to(-1) == 0;
+}
+
+test "absolute of a negative number" {
+    assert absolute(-42) == 42;
+}
+
+test "multiplication has higher precedence than addition" {
+    assert 2 + 3 * 4 == 14;
+}
+
+test "signed maximum is an exact integer" {
+    assert 9223372036854775807 / 10 == 922337203685477580;
+}
+
+test "signed minimum is below its successor" {
+    assert -9223372036854775808 < -9223372036854775807;
+}
+
+test "logical or skips the right hand call" {
+    assert true || guarded_divide(0) == 1;
+}
+
+test "logical and skips the right hand call" {
+    assert !(false && guarded_divide(0) == 1);
+}
+
+test "av_fn_guarded_divide" {
+    assert guarded_divide(2) == 6;
+}

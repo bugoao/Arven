@@ -1,0 +1,47 @@
+name: Windows CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - name: Install pinned SDK and Blood
+        run: ./eng/setup.ps1
+      - name: Restore locked dependencies
+        run: ./eng/dotnet.cmd restore Arven.sln --locked-mode
+      - name: Test setup and repository scripts
+        run: ./eng/test-scripts.ps1
+      - name: Verify frontend, VM and Windows native execution
+        run: ./eng/verify.ps1 -Native
+      - name: Build Release
+        run: ./eng/dotnet.cmd build Arven.sln --configuration Release --no-restore --nologo
+      - name: Create CLI archive
+        run: ./eng/package.ps1
+      - name: Upload verification and CLI archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: arven-windows
+          path: |
+            artifacts/verification/latest/*.json
+            artifacts/verification/latest/*.trx
+            artifacts/verification/latest/*.txt
+            artifacts/packages/*.zip
+            artifacts/packages/*.sha256
+          retention-days: 7

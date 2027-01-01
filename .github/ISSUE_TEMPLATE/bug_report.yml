@@ -1,0 +1,23 @@
+name: Bug report
+description: Report an incorrect result, crash, or toolchain problem.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include the smallest .arven program and exact command. Remove secrets and personal paths.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include Windows version, Arven version, and redacted doctor output.
+    validations:
+      required: true

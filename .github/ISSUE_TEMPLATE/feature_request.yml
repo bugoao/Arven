@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose a small improvement backed by a concrete use case.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case
+      description: What program or workflow becomes easier?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include example syntax or commands and how they should be tested.
