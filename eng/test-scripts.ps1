@@ -413,3 +413,5 @@ try {
         Remove-Item -LiteralPath $resolvedRoot -Recurse -Force
     }
 }
+# Expected native failures are asserted above; report the suite result to callers.
+exit 0

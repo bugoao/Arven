@@ -22,5 +22,6 @@ Notable user-visible changes are recorded here. The project is pre-release; the 
 - Windows PowerShell verification handles UTF-8, fresh output directories, arithmetic failure categories, and actual test execution counts.
 - The source launcher no longer expands its received arguments a second time through `CALL`.
 - Setup selects the first curl application when PATH contains multiple installations, as on GitHub's Windows runners.
+- Successful repository script tests return exit code zero even after testing a deliberately failing child process.
 
 No public release has been tagged by this changelog.

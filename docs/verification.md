@@ -43,6 +43,8 @@ The source launcher previously used `CALL`, which expanded literal `%WINDIR%` te
 
 The first hosted CI run exposed a download path that cached installation did not exercise: `Get-Command curl.exe` returned both the Windows and Git installations, and invoking their combined paths failed before any request. Setup now selects the first application in PATH order. Four local fixture regressions cover multiple candidates, a single candidate, cleanup after the preferred downloader fails, and the web-request fallback when no curl exists. They make no network requests.
 
+The next hosted run downloaded and installed both pinned archives successfully. It also exposed a script-entrypoint issue: all 25 script tests passed, but an intentional child failure left a nonzero native exit code for GitHub's PowerShell wrapper. The suite now returns zero explicitly after its assertions and cleanup succeed. Reproducing the wrapper locally changed its result from exit 1 to exit 0 with the same 25 passing tests.
+
 ## Baseline before public repository preparation
 
 Recorded on **2027-01-01**, with final integration timestamp **2027-01-01T08:12:04.9670203+00:00**. The environment used .NET SDK 11.0.101, .NET Runtime 11.0.1, C# 15.0, fixed Blood v0.0.30, and Windows x64. The complete script ran with Windows PowerShell 5.1.26100.10248.
